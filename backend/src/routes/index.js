@@ -40,6 +40,8 @@ router.post('/tasks', tasks.createTask);
 router.get('/tasks/:id', tasks.getTask);
 router.patch('/tasks/:id', tasks.updateTask);
 router.delete('/tasks/:id', tasks.deleteTask);
+router.post('/tasks/:id/breakdown', aiLimiter, tasks.suggestTaskBreakdown);
+router.post('/tasks/:id/subtasks', tasks.createSubtasks);
 
 router.get('/availability', availability.getMyAvailability);
 router.put('/availability', availability.saveMyAvailability);

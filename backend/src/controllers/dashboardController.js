@@ -2,6 +2,7 @@ import { Task } from '../models/Task.js';
 import { User } from '../models/User.js';
 import { getActivePlan, getAvailability } from '../services/planStore.js';
 import { toLocal } from '../utils/time.js';
+import { goalIds } from '../services/breakdownService.js';
 
 export async function getDashboard(req, res) {
   const now = new Date();
@@ -13,8 +14,11 @@ export async function getDashboard(req, res) {
     getAvailability(req.userId),
   ]);
 
-  const active = tasks.filter((t) => t.status !== 'Completed');
-  const completed = tasks.filter((t) => t.status === 'Completed');
+  // Goals are counted through their subtasks so hours aren't double-counted (FR-3).
+  const goals = goalIds(tasks);
+  const leaf = tasks.filter((t) => !goals.has(t._id.toString()));
+  const active = leaf.filter((t) => t.status !== 'Completed');
+  const completed = leaf.filter((t) => t.status === 'Completed');
   const upcoming = active.filter((t) => t.dueDate >= now);
   const overdue = active.filter((t) => t.dueDate < now);
   const dueThisWeek = upcoming.filter((t) => t.dueDate <= weekAhead);
@@ -29,7 +33,7 @@ export async function getDashboard(req, res) {
     stats: {
       activeTasks: active.length,
       completedTasks: completed.length,
-      totalTasks: tasks.length,
+      totalTasks: leaf.length,
       dueThisWeek: dueThisWeek.length,
       overdue: overdue.length,
       totalEstimatedHours: Math.round(active.reduce((sum, t) => sum + t.estimatedHours, 0) * 100) / 100,
