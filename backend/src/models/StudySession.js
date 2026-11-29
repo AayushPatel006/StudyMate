@@ -1,6 +1,8 @@
 import mongoose from 'mongoose';
 import { PRIORITIES } from './Task.js';
 
+export const SESSION_STATUSES = ['scheduled', 'completed', 'missed', 'delayed'];
+
 const studySessionSchema = new mongoose.Schema(
   {
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
@@ -17,8 +19,10 @@ const studySessionSchema = new mongoose.Schema(
     explanation: { type: String, default: '', maxlength: 500 },
     // Who produced the session: Gemini, the deterministic algorithm, or the student.
     source: { type: String, enum: ['ai', 'algorithm'], default: 'algorithm' },
-    // Phase 2 hooks: progress tracking (FR-8) and preserving hand edits during replans (FR-12).
-    status: { type: String, enum: ['scheduled', 'completed', 'missed', 'delayed'], default: 'scheduled' },
+    // Progress (FR-8): the student marks each session as done, missed or delayed.
+    status: { type: String, enum: SESSION_STATUSES, default: 'scheduled' },
+    statusUpdatedAt: { type: Date, default: null },
+    // Preserve hand edits during replans (FR-12).
     isManuallyEdited: { type: Boolean, default: false },
   },
   { timestamps: true }

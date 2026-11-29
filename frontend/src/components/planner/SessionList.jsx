@@ -1,5 +1,6 @@
 import { ChevronRight } from 'lucide-react';
 import { PriorityDot, cx } from '../ui/index.jsx';
+import { STATUS_LABEL } from './SessionModal.jsx';
 import { PRIORITY_STYLES, addDaysStr, formatDateLabel, formatDuration, formatTime, localDateStr } from '../../utils/format.js';
 
 export default function SessionList({ windowStart, sessions, onSelect }) {
@@ -29,12 +30,15 @@ export default function SessionList({ windowStart, sessions, onSelect }) {
                       <span className="w-[76px] shrink-0 text-sm text-slate-600">{formatTime(s.startTime)}</span>
                       <PriorityDot priority={s.priority} />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-slate-900">{s.taskTitle}</p>
+                        <p className={cx('truncate text-sm font-medium', s.status === 'missed' || s.status === 'delayed' ? 'text-slate-400 line-through' : 'text-slate-900')}>{s.taskTitle}</p>
                         <p className="truncate text-xs text-slate-500">
                           {formatDuration(s.duration)}
                           {s.focus ? ` · ${s.focus}` : ''}
                         </p>
                       </div>
+                      {s.status && s.status !== 'scheduled' && (
+                        <span className={cx('shrink-0 text-xs font-medium', s.status === 'completed' ? 'text-emerald-600' : 'text-slate-400')}>{STATUS_LABEL[s.status]}</span>
+                      )}
                       <ChevronRight className="size-4 shrink-0 text-slate-300 group-hover:text-slate-500" />
                     </button>
                   </li>

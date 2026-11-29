@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Check } from 'lucide-react';
 import { cx } from '../ui/index.jsx';
 import { PRIORITY_STYLES, addDaysStr, formatDateLabel, formatTime, localDateStr, toMinutes, formatDuration, parseDateStr } from '../../utils/format.js';
 
@@ -86,20 +87,32 @@ export default function WeekCalendar({ windowStart, sessions, availability, onSe
                   const top = minuteToY(toMinutes(s.startTime));
                   const h = Math.max(22, minuteToY(toMinutes(s.endTime)) - top - 2);
                   const st = PRIORITY_STYLES[s.priority] || PRIORITY_STYLES.Medium;
+                  const done = s.status === 'completed';
+                  const off = s.status === 'missed' || s.status === 'delayed';
                   return (
                     <button
                       key={s._id}
                       onClick={() => onSelect(s)}
-                      className={cx('group absolute inset-x-1 z-10 flex overflow-hidden rounded-lg border text-left shadow-soft transition hover:z-30 hover:shadow-lift', st.block)}
+                      className={cx(
+                        'group absolute inset-x-1 z-10 flex overflow-hidden rounded-lg border text-left transition hover:z-30 hover:shadow-lift',
+                        off ? 'border-dashed border-slate-300 bg-white/80' : done ? 'border-slate-200 bg-slate-50' : st.block
+                      )}
                       style={{ top: top + 1, height: h }}
-                      title={`${s.taskTitle} · ${formatTime(s.startTime)}–${formatTime(s.endTime)}`}
+                      title={`${s.taskTitle} · ${formatTime(s.startTime)}–${formatTime(s.endTime)}${s.status && s.status !== 'scheduled' ? ` · ${s.status}` : ''}`}
                     >
-                      <span className={cx('w-1 shrink-0', st.bar)} />
+                      <span className={cx('w-1 shrink-0', off || done ? 'bg-slate-300' : st.bar)} />
                       <span className="min-w-0 flex-1 px-2 py-1">
-                        <span className="block truncate text-xs leading-tight font-medium text-slate-800">{s.taskTitle}</span>
-                        {h > 36 && <span className="block truncate text-[11px] text-slate-500">{formatTime(s.startTime)} – {formatTime(s.endTime)}</span>}
+                        <span className={cx('flex items-center gap-1 truncate text-xs leading-tight font-medium', off ? 'text-slate-400 line-through' : done ? 'text-slate-500' : 'text-slate-800')}>
+                          {done && <Check className="size-3 shrink-0 text-emerald-600" strokeWidth={3} />}
+                          <span className="truncate">{s.taskTitle}</span>
+                        </span>
+                        {h > 36 && (
+                          <span className="block truncate text-[11px] text-slate-500">
+                            {off ? (s.status === 'missed' ? 'Missed' : 'Delayed') : `${formatTime(s.startTime)} – ${formatTime(s.endTime)}`}
+                          </span>
+                        )}
                       </span>
-                      {s.isManuallyEdited && <span className="absolute top-1 right-1 size-1.5 rounded-full bg-slate-500" title="Edited by you" />}
+                      {s.isManuallyEdited && <span className="absolute top-1 right-1 size-1.5 rounded-full bg-slate-400" title="Edited by you" />}
                     </button>
                   );
                 })}

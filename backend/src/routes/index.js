@@ -48,6 +48,7 @@ router.get('/plans', plans.listPlans);
 router.get('/plans/active', plans.getActive);
 router.post('/plans/generate', aiLimiter, plans.generate);
 router.patch('/sessions/:id', plans.updateSession);
+router.patch('/sessions/:id/status', plans.setSessionStatus);
 router.delete('/sessions/:id', plans.deleteSession);
 
 router.get('/ai/status', assistant.aiStatus);

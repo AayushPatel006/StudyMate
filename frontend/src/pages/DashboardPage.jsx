@@ -48,6 +48,17 @@ export default function DashboardPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  async function toggleDone(session) {
+    const status = session.status === 'completed' ? 'scheduled' : 'completed';
+    try {
+      const res = await api.patch(`/sessions/${session._id}/status`, { status });
+      if (status === 'completed') toast.success('Session done', res.data.taskProgress?.looksDone ? `You've put in all the estimated time for "${session.taskTitle}". Mark the task complete in My Tasks if it's finished.` : undefined);
+      load();
+    } catch (err) {
+      toast.error('Could not update session', errorMessage(err));
+    }
+  }
+
   if (!data) return <PageLoader />;
   const { stats, upcomingTasks, todaySessions, plan, user } = data;
   const firstName = user?.name?.split(' ')[0] || 'there';
@@ -116,12 +127,22 @@ export default function DashboardPage() {
             ) : (
               <ul className="divide-y divide-slate-100">
                 {todaySessions.map((s) => {
+                  const done = s.status === 'completed';
+                  const off = s.status === 'missed' || s.status === 'delayed';
                   const past = toMinutes(s.endTime) <= nowMin;
                   return (
-                    <li key={s._id} className={cx('flex items-center gap-4 px-4 py-3', past && 'opacity-50')}>
+                    <li key={s._id} className={cx('flex items-center gap-3 px-4 py-3', (off || (past && !done)) && 'opacity-60')}>
+                      <button
+                        onClick={() => toggleDone(s)}
+                        disabled={off}
+                        className={cx('flex size-5 shrink-0 items-center justify-center rounded-full border-2 transition', done ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-slate-300 hover:border-emerald-500')}
+                        aria-label={done ? `Undo done for ${s.taskTitle}` : `Mark ${s.taskTitle} session as done`}
+                      >
+                        {done && <Check className="size-3" strokeWidth={3} />}
+                      </button>
                       <span className="w-16 shrink-0 text-sm font-medium text-slate-700">{formatTime(s.startTime)}</span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-slate-900">{s.taskTitle}</p>
+                        <p className={cx('truncate text-sm font-medium', done || off ? 'text-slate-400 line-through' : 'text-slate-900')}>{s.taskTitle}</p>
                         <p className="truncate text-xs text-slate-500">
                           {formatDuration(s.duration)}
                           {s.focus ? ` · ${s.focus}` : ''}

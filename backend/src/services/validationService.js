@@ -134,7 +134,7 @@ export function validateSessions(proposals, ctx, { existing = [], source = 'ai' 
       continue;
     }
     const dayUsed = dayTotals.get(c.date) || 0;
-    if (dayUsed + c.duration > ctx.settings.maxDailyMinutes) {
+    if (dayUsed + c.duration > (ctx.dayMap.get(c.date)?.capacityMin ?? ctx.settings.maxDailyMinutes)) {
       rejected.push({ session: c, reasons: [reason('DAILY_LIMIT_EXCEEDED')] });
       continue;
     }

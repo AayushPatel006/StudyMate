@@ -168,7 +168,7 @@ export default function TasksPage() {
                       <div className="min-w-0 flex-1">
                         <p className={cx('truncate text-sm font-medium', done ? 'text-slate-400 line-through' : 'text-slate-900')}>{t.title}</p>
                         <p className="truncate text-xs text-slate-500">
-                          {t.course} · {t.type} · {formatHours(t.estimatedHours)}
+                          {t.course} · {t.type} · {t.completedMinutes > 0 && !done ? `${formatHours(Math.round((t.completedMinutes / 60) * 100) / 100)} of ${formatHours(t.estimatedHours)} studied` : formatHours(t.estimatedHours)}
                           {t.status === 'In Progress' && <span className="text-sky-600"> · In progress</span>}
                         </p>
                       </div>
