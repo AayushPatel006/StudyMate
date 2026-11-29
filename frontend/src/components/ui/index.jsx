@@ -86,9 +86,9 @@ export function Card({ className, children, ...props }) {
 
 export function PageHeader({ title, description, actions }) {
   return (
-    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{title}</h1>
+        <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">{title}</h1>
         {description && <p className="mt-1 text-sm text-slate-500">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -98,14 +98,11 @@ export function PageHeader({ title, description, actions }) {
 
 export function EmptyState({ icon: Icon, title, description, action, className }) {
   return (
-    <div className={cx('flex flex-col items-center justify-center px-6 py-14 text-center', className)}>
-      <div className="relative mb-4">
-        <div className="absolute inset-0 rounded-2xl bg-brand-200 opacity-40 blur-xl" />
-        <div className="relative flex size-14 items-center justify-center rounded-2xl border border-brand-100 bg-gradient-to-b from-white to-brand-50 shadow-soft">
-          <Icon className="size-6 text-brand-500" />
-        </div>
+    <div className={cx('flex flex-col items-center justify-center px-6 py-12 text-center', className)}>
+      <div className="mb-3 flex size-11 items-center justify-center rounded-xl bg-slate-100">
+        <Icon className="size-5 text-slate-500" />
       </div>
-      <h3 className="text-base font-semibold text-slate-900">{title}</h3>
+      <h3 className="text-[15px] font-semibold text-slate-900">{title}</h3>
       {description && <p className="mt-1 max-w-sm text-sm text-slate-500">{description}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
@@ -204,6 +201,31 @@ export function Logo({ size = 'md' }) {
         </svg>
       </div>
       <span className={cx('font-semibold tracking-tight text-slate-900', size === 'lg' ? 'text-xl' : 'text-[17px]')}>StudyMate</span>
+    </div>
+  );
+}
+
+export function PriorityDot({ priority, withLabel = false }) {
+  const s = PRIORITY_STYLES[priority] || PRIORITY_STYLES.Medium;
+  return (
+    <span className="inline-flex items-center gap-1.5 text-xs text-slate-600" title={`${priority} priority`}>
+      <span className={cx('size-2 shrink-0 rounded-full', s.dot)} />
+      {withLabel && priority}
+    </span>
+  );
+}
+
+/** Small "show more" toggle used to hide secondary settings and details. */
+export function Disclosure({ label, open, onToggle, children }) {
+  return (
+    <div>
+      <button type="button" onClick={onToggle} className="inline-flex items-center gap-1 text-sm font-medium text-slate-600 hover:text-slate-900" aria-expanded={open}>
+        <svg viewBox="0 0 20 20" className={cx('size-4 transition', open && 'rotate-90')} fill="currentColor" aria-hidden="true">
+          <path d="M7.2 4.7a.75.75 0 0 1 1.06 0l4.77 4.77a.75.75 0 0 1 0 1.06l-4.77 4.77a.75.75 0 1 1-1.06-1.06L11.44 10 7.2 5.76a.75.75 0 0 1 0-1.06Z" />
+        </svg>
+        {label}
+      </button>
+      {open && <div className="mt-3 animate-fade-in">{children}</div>}
     </div>
   );
 }

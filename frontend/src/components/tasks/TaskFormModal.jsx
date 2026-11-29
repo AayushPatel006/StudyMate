@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button, Field, Modal, cx } from '../ui/index.jsx';
+import { Button, Disclosure, Field, Modal, cx } from '../ui/index.jsx';
 import { api, errorMessage, fieldErrors } from '../../api/client.js';
 import { useToast } from '../../context/ToastContext.jsx';
 import { PRIORITIES, STATUSES, TASK_TYPES, toDateTimeLocal, localDateStr, addDaysStr, PRIORITY_STYLES } from '../../utils/format.js';
@@ -20,10 +20,12 @@ export default function TaskFormModal({ open, onClose, task, courses = [], onSav
   const [form, setForm] = useState(empty());
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
+  const [more, setMore] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setErrors({});
+    setMore(Boolean(task?.description));
     setForm(
       task
         ? { title: task.title, course: task.course, description: task.description || '', type: task.type, dueDate: toDateTimeLocal(task.dueDate), estimatedHours: String(task.estimatedHours), priority: task.priority, status: task.status }
@@ -62,7 +64,6 @@ export default function TaskFormModal({ open, onClose, task, courses = [], onSav
       open={open}
       onClose={onClose}
       title={task ? 'Edit task' : 'New task'}
-      description={task ? undefined : 'Add an assignment, exam or anything you need to study for.'}
       size="lg"
       footer={
         <>
@@ -97,7 +98,7 @@ export default function TaskFormModal({ open, onClose, task, courses = [], onSav
         <Field label="Due date & time" htmlFor="t-due" error={errors.dueDate}>
           <input id="t-due" type="datetime-local" className={cx('input', errors.dueDate && 'input-error')} value={form.dueDate} onChange={set('dueDate')} />
         </Field>
-        <Field label="Estimated hours" htmlFor="t-hours" error={errors.estimatedHours} hint="Total time you expect to need">
+        <Field label="Estimated hours" htmlFor="t-hours" error={errors.estimatedHours}>
           <input id="t-hours" type="number" min="0.25" max="200" step="0.25" className={cx('input', errors.estimatedHours && 'input-error')} value={form.estimatedHours} onChange={set('estimatedHours')} placeholder="4" />
         </Field>
         <Field label="Priority" className="sm:col-span-2">
@@ -109,7 +110,7 @@ export default function TaskFormModal({ open, onClose, task, courses = [], onSav
                 onClick={() => setForm((f) => ({ ...f, priority: p }))}
                 className={cx(
                   'flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition',
-                  form.priority === p ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                  form.priority === p ? 'border-slate-400 bg-slate-50 text-slate-900' : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300'
                 )}
                 aria-pressed={form.priority === p}
               >
@@ -128,9 +129,12 @@ export default function TaskFormModal({ open, onClose, task, courses = [], onSav
             </select>
           </Field>
         )}
-        <Field label="Description" htmlFor="t-desc" error={errors.description} hint="Optional — helps the AI break the work into steps" className="sm:col-span-2">
-          <textarea id="t-desc" rows={3} className="input resize-none" value={form.description} onChange={set('description')} placeholder="What does this involve?" maxLength={2000} />
-        </Field>
+        <div className="sm:col-span-2">
+          <Disclosure label="Add a description" open={more} onToggle={() => setMore((v) => !v)}>
+            <textarea id="t-desc" rows={3} className="input resize-none" value={form.description} onChange={set('description')} placeholder="What does this involve? (helps the AI split the work)" maxLength={2000} aria-label="Description" />
+            {errors.description && <p className="mt-1.5 text-xs font-medium text-rose-600">{errors.description}</p>}
+          </Disclosure>
+        </div>
         <button type="submit" className="hidden" />
       </form>
     </Modal>
