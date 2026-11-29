@@ -5,12 +5,6 @@ import { Button, Field, Logo, cx } from '../components/ui/index.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { errorMessage, fieldErrors } from '../api/client.js';
 
-const PREVIEW = [
-  { day: 'Mon', time: '6:00 PM', title: 'ML Assignment — backprop', color: 'bg-rose-400' },
-  { day: 'Mon', time: '7:45 PM', title: 'Quiz 4 practice set', color: 'bg-amber-400' },
-  { day: 'Tue', time: '6:00 PM', title: 'SE Midterm — UML review', color: 'bg-rose-400' },
-  { day: 'Wed', time: '6:30 PM', title: 'Read Ch. 7 consensus', color: 'bg-emerald-400' },
-];
 
 export default function AuthPage({ mode }) {
   const isLogin = mode === 'login';
@@ -67,26 +61,11 @@ export default function AuthPage({ mode }) {
             Add your assignments and exams, tell StudyMate when you're free, and get a realistic weekly study schedule — checked against every deadline.
           </p>
 
-          <div className="mt-8 rounded-2xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur">
-            <div className="mb-3 flex items-center justify-between text-xs text-slate-400">
-              <span className="font-medium text-slate-200">This week</span>
-              <span className="inline-flex items-center gap-1"><CalendarDays className="size-3.5" /> 4 sessions · 5.5h</span>
-            </div>
-            <div className="space-y-2">
-              {PREVIEW.map((p) => (
-                <div key={p.title} className="flex items-center gap-3 rounded-lg bg-white/[0.06] px-3 py-2">
-                  <span className={cx('h-7 w-1 rounded-full', p.color)} />
-                  <span className="w-9 text-xs font-medium text-slate-400">{p.day}</span>
-                  <span className="flex-1 truncate text-sm text-slate-100">{p.title}</span>
-                  <span className="text-xs text-slate-400">{p.time}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="mt-8 flex gap-6 text-sm text-slate-400">
-            <span className="inline-flex items-center gap-1.5"><ShieldCheck className="size-4 text-emerald-400" /> Deadline-validated</span>
-            <span className="inline-flex items-center gap-1.5"><Zap className="size-4 text-amber-300" /> Works without AI too</span>
-          </div>
+          <ul className="mt-8 space-y-3 text-sm text-slate-300">
+            <li className="flex items-center gap-2.5"><CalendarDays className="size-4 text-indigo-300" /> A weekly plan built around your free time</li>
+            <li className="flex items-center gap-2.5"><ShieldCheck className="size-4 text-emerald-300" /> Every session checked against your deadlines</li>
+            <li className="flex items-center gap-2.5"><Zap className="size-4 text-amber-300" /> Works even when the AI is unavailable</li>
+          </ul>
         </div>
       </div>
 

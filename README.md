@@ -252,7 +252,8 @@ These are deliberate Phase 1 boundaries (see `FUTURE_DEVELOPMENT.md`):
 | Problem | Fix |
 |---|---|
 | `Could not connect to MongoDB` | Start MongoDB or fix `MONGODB_URI`. For Atlas, check the IP allow-list and the password (URL-encode special characters). |
-| `Port 5000 is already in use` (common on macOS — AirPlay Receiver uses 5000) | Turn off *AirPlay Receiver* in System Settings → General → AirDrop & Handoff, **or** set `PORT=5001` in `backend/.env` and `VITE_API_PROXY_TARGET=http://localhost:5001` in `frontend/.env`. |
+| `Port 5000 is already in use` (common on macOS — AirPlay Receiver uses 5000) | Turn off *AirPlay Receiver* in System Settings → General → AirDrop & Handoff, **or** set another port such as `PORT=3500` in `backend/.env`. The frontend reads that value automatically (Vite prints `API proxy: /api → …` on start). |
+| `Port 5173 is already in use` | An older frontend is still running. Stop it with `lsof -ti :5173 \| xargs kill` (macOS/Linux), then run `npm run dev` again. |
 | UI says "Cannot reach the StudyMate server" | The backend isn't running or crashed — check the `api` output in the terminal. |
 | Logged out after every backend restart | You have no `JWT_SECRET`; run `npm run setup` (or set one in `backend/.env`). |
 | Planner always says fallback mode | Check `GEMINI_API_KEY`, restart the backend, then look at **Settings → Last AI error** (e.g. rate limit, invalid key, model unavailable). |

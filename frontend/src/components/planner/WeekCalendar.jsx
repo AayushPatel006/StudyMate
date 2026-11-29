@@ -96,10 +96,8 @@ export default function WeekCalendar({ windowStart, sessions, availability, onSe
                     >
                       <span className={cx('w-1 shrink-0', st.bar)} />
                       <span className="min-w-0 flex-1 px-2 py-1">
-                        <span className="block truncate text-xs leading-tight font-semibold text-slate-800">{s.taskTitle}</span>
+                        <span className="block truncate text-xs leading-tight font-medium text-slate-800">{s.taskTitle}</span>
                         {h > 36 && <span className="block truncate text-[11px] text-slate-500">{formatTime(s.startTime)} – {formatTime(s.endTime)}</span>}
-                        {h > 58 && s.focus && <span className="mt-0.5 block truncate text-[11px] text-slate-600">{s.focus}</span>}
-                        {h > 76 && <span className="block truncate text-[11px] text-slate-400">{s.course}</span>}
                       </span>
                       {s.isManuallyEdited && <span className="absolute top-1 right-1 size-1.5 rounded-full bg-slate-500" title="Edited by you" />}
                     </button>

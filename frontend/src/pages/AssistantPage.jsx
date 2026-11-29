@@ -1,18 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Send, Sparkles, Cpu, RefreshCw, CircleAlert, KeyRound } from 'lucide-react';
+import { Send, Sparkles, RefreshCw, CircleAlert, KeyRound } from 'lucide-react';
 import { Button, Card, PageHeader, PageLoader, cx } from '../components/ui/index.jsx';
 import Markdown from '../components/ui/Markdown.jsx';
 import { api, errorMessage, errorCode } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 
-const SUGGESTIONS = [
-  'What should I study today?',
-  'Which assignment should I prioritize?',
-  'Help me break my biggest project into smaller tasks.',
-  'Do I have enough time to prepare for my upcoming exam?',
-  'How should I distribute my study hours this week?',
-];
+const SUGGESTIONS = ['What should I study today?', 'Which assignment should I prioritize?', 'Do I have enough time for my upcoming exam?', 'Help me break my biggest project into steps.'];
 
 export default function AssistantPage() {
   const { user } = useAuth();
@@ -57,15 +51,8 @@ export default function AssistantPage() {
   return (
     <div className="flex h-[calc(100vh-7rem)] animate-fade-in flex-col lg:h-[calc(100vh-4.5rem)]">
       <PageHeader
-        title={
-          <span className="flex items-center gap-2.5">
-            AI Study Assistant
-            <span className={cx('rounded-full px-2 py-0.5 text-[11px] font-semibold', status.configured ? 'bg-violet-100 text-violet-700' : 'bg-amber-100 text-amber-800')}>
-              {status.configured ? status.model : 'Not configured'}
-            </span>
-          </span>
-        }
-        description="Ask about priorities, time management or how to break work down. The assistant sees your tasks, availability and current plan."
+        title="AI Assistant"
+        description={status.configured ? 'Ask about priorities, workload or how to split a task. It sees your tasks and plan.' : undefined}
         actions={
           messages.length > 0 && (
             <Button variant="secondary" icon={RefreshCw} onClick={() => setMessages([])}>
@@ -79,8 +66,8 @@ export default function AssistantPage() {
         <div className="scrollbar-thin flex-1 overflow-y-auto px-4 py-6 sm:px-8">
           {disabled ? (
             <div className="mx-auto flex max-w-md flex-col items-center py-10 text-center">
-              <div className="flex size-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
-                <KeyRound className="size-6" />
+              <div className="flex size-11 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
+                <KeyRound className="size-5" />
               </div>
               <h2 className="mt-4 text-lg font-semibold text-slate-900">The AI assistant isn't connected</h2>
               <p className="mt-2 text-sm leading-relaxed text-slate-500">
@@ -93,8 +80,8 @@ export default function AssistantPage() {
             </div>
           ) : messages.length === 0 ? (
             <div className="mx-auto flex max-w-xl flex-col items-center py-6 text-center">
-              <div className="ai-gradient flex size-14 items-center justify-center rounded-2xl text-white shadow-[0_10px_30px_-10px_rgb(99_102_241/0.9)]">
-                <Sparkles className="size-6" />
+              <div className="ai-gradient flex size-11 items-center justify-center rounded-xl text-white">
+                <Sparkles className="size-5" />
               </div>
               <h2 className="mt-4 text-lg font-semibold text-slate-900">Hi {user?.name?.split(' ')[0]}, how can I help you study?</h2>
               <p className="mt-1 text-sm text-slate-500">Try one of these:</p>
@@ -171,7 +158,7 @@ export default function AssistantPage() {
             </Button>
           </div>
           <p className="mx-auto mt-2 flex max-w-3xl items-center gap-1.5 text-[11px] text-slate-400">
-            <Cpu className="size-3" /> Runs on the Gemini API free tier. AI answers can be wrong — double-check important deadlines.
+            AI answers can be wrong — double-check important deadlines.
           </p>
         </form>
       </Card>
