@@ -10,7 +10,7 @@ export default function SessionList({ windowStart, sessions, onSelect }) {
     <div className="divide-y divide-slate-100">
       {days.map((d) => {
         const items = sessions.filter((s) => s.date === d);
-        const total = items.reduce((a, s) => a + s.duration, 0);
+        const total = items.filter((s) => s.status !== 'missed' && s.status !== 'delayed').reduce((a, s) => a + s.duration, 0);
         return (
           <section key={d} className="px-4 py-3 sm:px-5">
             <div className="mb-2.5 flex items-baseline justify-between">

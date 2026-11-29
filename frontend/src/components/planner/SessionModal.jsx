@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Trash2, TriangleAlert, Check, X, Clock, RotateCcw } from 'lucide-react';
 import { Button, Modal, PriorityDot } from '../ui/index.jsx';
-import { api, errorMessage } from '../../api/client.js';
+import { api, errorMessage, errorCode } from '../../api/client.js';
 import { useToast } from '../../context/ToastContext.jsx';
 import { addDaysStr, formatDateLabel, formatDuration, formatTime, localDateStr, toMinutes } from '../../utils/format.js';
 
@@ -11,6 +11,7 @@ export default function SessionModal({ session, onClose, onChanged, onStatusChan
   const toast = useToast();
   const [form, setForm] = useState(null);
   const [error, setError] = useState('');
+  const [deadlineWarning, setDeadlineWarning] = useState(false);
   const [saving, setSaving] = useState(false);
   const [statusBusy, setStatusBusy] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -20,6 +21,7 @@ export default function SessionModal({ session, onClose, onChanged, onStatusChan
     if (session) {
       setForm({ date: session.date, startTime: session.startTime, endTime: session.endTime });
       setError('');
+      setDeadlineWarning(false);
       setConfirmDelete(false);
     }
   }, [session]);
@@ -53,17 +55,20 @@ export default function SessionModal({ session, onClose, onChanged, onStatusChan
     }
   }
 
-  async function save() {
+  async function save(force = false) {
     if (duration <= 0) return setError('End time must be after start time.');
     setSaving(true);
     setError('');
+    setDeadlineWarning(false);
     try {
-      await api.patch(`/sessions/${session._id}`, form);
+      await api.patch(`/sessions/${session._id}`, { ...form, force });
       toast.success('Session updated');
       onChanged();
       onClose();
     } catch (err) {
       setError(errorMessage(err, 'Could not update session'));
+      // UC-5 3a: after-deadline is a warning the student can override.
+      setDeadlineWarning(errorCode(err) === 'DEADLINE_WARNING');
     } finally {
       setSaving(false);
     }
@@ -111,7 +116,7 @@ export default function SessionModal({ session, onClose, onChanged, onStatusChan
               <Button variant="secondary" onClick={onClose}>
                 Close
               </Button>
-              <Button onClick={save} loading={saving} disabled={!changed}>
+              <Button onClick={() => save(false)} loading={saving} disabled={!changed}>
                 Save time
               </Button>
             </div>
@@ -186,10 +191,16 @@ export default function SessionModal({ session, onClose, onChanged, onStatusChan
         {error && (
           <div className="flex items-start gap-2 rounded-lg bg-rose-50 px-3 py-2.5 text-sm text-rose-700" role="alert">
             <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-            {error}
+            <span className="flex-1">{error}</span>
+            {deadlineWarning && (
+              <button onClick={() => save(true)} className="shrink-0 font-medium underline hover:no-underline">
+                Keep anyway
+              </button>
+            )}
           </div>
         )}
       </div>
     </Modal>
   );
 }
+

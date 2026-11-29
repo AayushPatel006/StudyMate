@@ -71,6 +71,9 @@ export function scheduleDeterministic(ctx, { fixed = [] } = {}) {
 
         let placed = null;
         for (const t of candidates) {
+          // A delayed task may only be placed after the session it was delayed from (ctx.notBefore).
+          const nb = ctx.notBefore?.get(t.id);
+          if (nb && (day.date < nb.date || (day.date === nb.date && cursor < nb.minutes))) continue;
           const left = remaining.get(t.id);
           const limitEnd = Math.min(fe, latestEndOn(t, day.date));
           const chunk = roundDownTo(Math.min(maxSessionMinutes, left, cap - used, limitEnd - cursor), SLOT_STEP);
@@ -108,7 +111,7 @@ export function scheduleDeterministic(ctx, { fixed = [] } = {}) {
 }
 
 /** Adds "Part i of n" focus labels and plain-language reasons to algorithm sessions. */
-function annotate(allSessions, ctx) {
+export function annotate(allSessions, ctx) {
   const byTask = new Map();
   for (const s of [...allSessions].sort((a, b) => a.date.localeCompare(b.date) || a.startMin - b.startMin)) {
     if (!byTask.has(s.taskId)) byTask.set(s.taskId, []);

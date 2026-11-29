@@ -63,6 +63,7 @@ Hard rules (a deterministic validator will DROP any session that breaks them):
 - Each session lasts between minSessionMinutes and maxSessionMinutes, in 15-minute steps. Times are 24h "HH:MM".
 - Total scheduled minutes for a task must not exceed its remainingMinutes.
 - Use the exact task ids provided (e.g. "T1").
+- Never overlap the "busy" blocks (sessions that are already fixed).
 
 Planning guidance:
 - Prioritise by deadline proximity first, then priority (High > Medium > Low), then workload size.
@@ -102,6 +103,7 @@ export function buildPlannerPayload(ctx) {
     },
     tasks,
   };
+  if (ctx.busy?.length) payload.busy = ctx.busy;
   return { payload, idMap };
 }
 

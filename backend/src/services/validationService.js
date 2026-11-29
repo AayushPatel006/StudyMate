@@ -88,6 +88,7 @@ function normalise(s, task, startMin, endMin, source) {
     focus: typeof s.focus === 'string' ? s.focus.slice(0, 160) : '',
     explanation: typeof s.explanation === 'string' ? s.explanation.slice(0, 500) : '',
     source,
+    ...(s.ref !== undefined ? { ref: s.ref } : {}),
   };
 }
 

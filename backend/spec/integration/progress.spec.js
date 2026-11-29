@@ -54,7 +54,7 @@ describe('Session progress API (FR-8)', () => {
     const t2 = (await api('post', '/api/tasks').send({ title: 'Lab', course: 'CS', dueDate: inDays(6), estimatedHours: 2 })).body.task;
     const res = await api('post', '/api/plans/generate');
     const essay = res.body.sessions.filter((s) => s.taskId === task._id);
-    expect(essay.length).toBe(0); // fully studied already
+    expect(essay.every((s) => s.status === 'completed')).toBeTrue(); // history kept, nothing new planned
     expect(res.body.sessions.filter((s) => s.taskId === t2._id).reduce((a, s) => a + s.duration, 0)).toBe(120);
   });
 });

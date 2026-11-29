@@ -17,7 +17,12 @@ export async function getProgress(userId) {
 
 /** Mark the active plan as out of date after tasks/availability change. */
 export async function markPlanStale(userId) {
-  await StudyPlan.updateOne({ userId, status: 'active' }, { stale: true });
+  await StudyPlan.updateOne({ userId, status: 'active' }, { $set: { stale: true }, $inc: { revision: 1 } });
+}
+
+/** Any change to the active plan's sessions invalidates an open proposal. */
+export async function bumpRevision(userId) {
+  await StudyPlan.updateOne({ userId, status: 'active' }, { $inc: { revision: 1 } });
 }
 
 export async function getActivePlan(userId) {
@@ -39,6 +44,7 @@ export async function getAvailability(userId) {
  * archived, not deleted, so history is preserved for Phase 2.
  */
 export async function savePlan(userId, result, { tzOffset }) {
+  await StudyPlan.deleteMany({ userId, status: 'proposed' });
   const last = await StudyPlan.findOne({ userId }).sort({ version: -1 }).select('version').lean();
   const version = (last?.version || 0) + 1;
 
@@ -63,4 +69,73 @@ export async function savePlan(userId, result, { tzOffset }) {
   const docs = result.sessions.map((s) => ({ ...s, userId, planId: plan._id }));
   const sessions = docs.length ? await StudySession.insertMany(docs) : [];
   return { plan: plan.toObject(), sessions: sessions.map((s) => s.toObject()) };
+}
+
+// ---------------------------------------------------------------------------
+// Replanning proposals (UC-5, UC-6)
+// ---------------------------------------------------------------------------
+
+/** Save a replan result as the student's single open proposal. */
+export async function createProposal(userId, activePlan, result, { tzOffset, mode }) {
+  await StudyPlan.deleteMany({ userId, status: 'proposed' });
+  const doc = await StudyPlan.create({
+    userId,
+    status: 'proposed',
+    kind: mode === 'rebuild' ? 'rebuild' : 'update',
+    parentPlanId: activePlan._id,
+    baseRevision: activePlan.revision || 0,
+    generatedBy: result.generatedBy,
+    model: result.model,
+    fallbackReason: result.fallbackReason,
+    summary: result.summary,
+    windowStart: result.window.start,
+    windowEnd: result.window.end,
+    tzOffset,
+    priorities: result.priorities,
+    warnings: result.warnings,
+    stats: result.stats,
+    changes: result.changes,
+    counts: result.counts,
+    proposal: { removeSessionIds: result.removeSessionIds, carriedOverIds: result.carriedOverIds, addSessions: result.addSessions },
+  });
+  return doc;
+}
+
+/** A proposal is valid only while the active plan it was built from hasn't changed since. */
+export async function getValidProposal(userId) {
+  const proposal = await StudyPlan.findOne({ userId, status: 'proposed' });
+  if (!proposal) return { proposal: null, active: null, expired: false };
+  const active = await StudyPlan.findOne({ userId, status: 'active' });
+  const fresh = active && active._id.equals(proposal.parentPlanId) && (active.revision || 0) === proposal.baseRevision;
+  if (!fresh) {
+    await proposal.deleteOne();
+    return { proposal: null, active, expired: true };
+  }
+  return { proposal, active, expired: false };
+}
+
+/**
+ * Accept a proposal: it becomes the new active plan version. Kept and history
+ * sessions move to the new version, removed ones are deleted, new ones inserted.
+ */
+export async function applyProposal(userId, proposal, active) {
+  const last = await StudyPlan.findOne({ userId, version: mongoose.trusted({ $ne: null }) }).sort({ version: -1 }).select('version').lean();
+  const { removeSessionIds = [], carriedOverIds = [], addSessions = [] } = proposal.proposal || {};
+
+  if (removeSessionIds.length) {
+    await StudySession.deleteMany({ userId, planId: active._id, status: 'scheduled', _id: mongoose.trusted({ $in: removeSessionIds }) });
+  }
+  if (carriedOverIds.length) {
+    await StudySession.updateMany({ userId, _id: mongoose.trusted({ $in: carriedOverIds }) }, { carriedOver: true });
+  }
+  await StudySession.updateMany({ userId, planId: active._id }, { planId: proposal._id });
+  if (addSessions.length) {
+    await StudySession.insertMany(addSessions.map((s) => ({ ...s, userId, planId: proposal._id, status: 'scheduled', isManuallyEdited: false })));
+  }
+
+  active.status = 'archived';
+  await active.save();
+  proposal.set({ status: 'active', version: (last?.version || 0) + 1, stale: false, revision: 0 });
+  await proposal.save();
+  return getActivePlan(userId);
 }

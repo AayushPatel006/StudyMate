@@ -9,7 +9,7 @@ const ICON = {
 };
 
 /** Secondary plan information, hidden behind "Details" to keep the planner calm. */
-export default function PlanDetails({ plan, sessions }) {
+export default function PlanDetails({ plan, sessions, onRebuild }) {
   const ai = plan.generatedBy === 'gemini';
   return (
     <Card className="mb-4 grid animate-fade-in gap-6 p-5 md:grid-cols-2">
@@ -18,8 +18,13 @@ export default function PlanDetails({ plan, sessions }) {
           <h3 className="text-xs font-semibold tracking-wide text-slate-500 uppercase">About this plan</h3>
           <p className="mt-1.5 text-sm text-slate-700">{ai ? plan.summary : plan.fallbackReason || plan.summary}</p>
           <p className="mt-1 text-xs text-slate-400">
-            Version {plan.version} · {ai ? plan.model : 'built-in planner'} · {new Date(plan.createdAt).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
+            Version {plan.version} · {ai ? plan.model : 'built-in planner'} · {new Date(plan.updatedAt || plan.createdAt).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
           </p>
+          {onRebuild && (
+            <button onClick={onRebuild} className="mt-2 text-xs font-medium text-brand-600 hover:underline">
+              Re-plan the whole week (keeps sessions you moved yourself)
+            </button>
+          )}
         </div>
         {plan.warnings.length > 0 && (
           <div>
