@@ -222,7 +222,8 @@ export function createGeminiAgent({ apiKey = env.gemini.apiKey, model = env.gemi
   const getClient = () => {
     if (!ai) {
       // retryOptions.attempts=1: never sit in long SDK retry loops on 429s; we fall back instead.
-      ai = new GoogleGenAI({ apiKey, httpOptions: { timeout: timeoutMs, retryOptions: { attempts: 1 } } });
+      // apiVersion v1beta: v1 rejects systemInstruction and responseJsonSchema.
+      ai = new GoogleGenAI({ apiKey, apiVersion: 'v1beta', httpOptions: { timeout: timeoutMs, retryOptions: { attempts: 1 } } });
     }
     return ai;
   };
@@ -238,6 +239,7 @@ export function createGeminiAgent({ apiKey = env.gemini.apiKey, model = env.gemi
       return response;
     } catch (err) {
       const e = classifyError(err);
+      if (e.code === 'UNKNOWN') console.error('[ai] Unclassified Gemini error:', err?.status ?? '', err?.message ?? err);
       status.lastError = e.code;
       status.lastErrorAt = new Date().toISOString();
       throw e;
