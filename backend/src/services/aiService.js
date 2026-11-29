@@ -136,6 +136,21 @@ export const PLAN_RESPONSE_SCHEMA = {
   required: ['summary', 'prioritizedTasks', 'sessions'],
 };
 
+export const SUBTASK_RESPONSE_SCHEMA = {
+  type: 'object',
+  properties: {
+    steps: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { title: { type: 'string' }, estimatedHours: { type: 'number' } },
+        required: ['title', 'estimatedHours'],
+      },
+    },
+  },
+  required: ['steps'],
+};
+
 /** Parse + shape-check the model's JSON. Throws AiError(INVALID_RESPONSE). */
 export function parsePlanResponse(text, idMap) {
   if (!text || typeof text !== 'string') throw new AiError('INVALID_RESPONSE', MESSAGES.INVALID_RESPONSE);
@@ -223,8 +238,7 @@ export function createGeminiAgent({ apiKey = env.gemini.apiKey, model = env.gemi
   const getClient = () => {
     if (!ai) {
       // retryOptions.attempts=1: never sit in long SDK retry loops on 429s; we fall back instead.
-      // apiVersion v1beta: v1 rejects systemInstruction and responseJsonSchema.
-      ai = new GoogleGenAI({ apiKey, apiVersion: 'v1beta', httpOptions: { timeout: timeoutMs, retryOptions: { attempts: 1 } } });
+      ai = new GoogleGenAI({ apiKey, httpOptions: { timeout: timeoutMs, retryOptions: { attempts: 1 } } });
     }
     return ai;
   };
@@ -240,7 +254,6 @@ export function createGeminiAgent({ apiKey = env.gemini.apiKey, model = env.gemi
       return response;
     } catch (err) {
       const e = classifyError(err);
-      if (e.code === 'UNKNOWN') console.error('[ai] Unclassified Gemini error:', err?.status ?? '', err?.message ?? err);
       status.lastError = e.code;
       status.lastErrorAt = new Date().toISOString();
       throw e;
@@ -269,6 +282,27 @@ export function createGeminiAgent({ apiKey = env.gemini.apiKey, model = env.gemi
         status.lastError = e.code;
         status.lastErrorAt = new Date().toISOString();
         throw e;
+      }
+    },
+
+    /** FR-3: suggest ordered steps for a goal. Hours are relative weights; dates are set by the backend. */
+    async suggestSubtasks(goal) {
+      const response = await call({
+        contents: [{ role: 'user', parts: [{ text: `Split this student goal into 2-6 ordered, concrete study steps.\n${JSON.stringify(goal)}` }] }],
+        config: {
+          systemInstruction:
+            'You help university students split a large task into smaller steps they can schedule. Return 2 to 6 steps in the order they should be done. Each step has a short, specific title (max 8 words) and estimatedHours (their share of the total). Do not include dates.',
+          responseMimeType: 'application/json',
+          responseJsonSchema: SUBTASK_RESPONSE_SCHEMA,
+          temperature: 0.4,
+        },
+      });
+      try {
+        const data = JSON.parse(String(response?.text || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, ''));
+        if (!Array.isArray(data?.steps)) throw new Error('missing steps');
+        return data.steps;
+      } catch (e) {
+        throw new AiError('INVALID_RESPONSE', MESSAGES.INVALID_RESPONSE, e);
       }
     },
 

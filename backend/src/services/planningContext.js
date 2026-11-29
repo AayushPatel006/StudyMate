@@ -1,4 +1,5 @@
 import { addDays, toLocal, toMinutes, weekdayOf, roundUpTo, WEEKDAYS } from '../utils/time.js';
+import { goalIds } from './breakdownService.js';
 
 export const PLANNING_HORIZON_DAYS = 7;
 export const MIN_SESSION_MINUTES = 30;
@@ -45,14 +46,18 @@ export function buildPlanningContext({ tasks, availability, now = new Date(), tz
 
   const active = [];
   const excluded = [];
+  const goals = goalIds(tasks);
   for (const t of tasks) {
     if (t.status === 'Completed') continue;
+    // A goal with subtasks is planned through its subtasks (FR-3).
+    if (goals.has(t._id.toString())) continue;
     const due = new Date(t.dueDate);
     const completedMinutes = progress[t._id.toString()] || 0;
     const entry = {
       id: t._id.toString(),
       title: t.title,
       course: t.course,
+      parentTaskId: t.parentTaskId ? t.parentTaskId.toString() : null,
       type: t.type,
       priority: t.priority,
       status: t.status,

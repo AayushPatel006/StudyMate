@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Trash2, Split } from 'lucide-react';
 import { Button, Disclosure, Field, Modal, cx } from '../ui/index.jsx';
 import { api, errorMessage, fieldErrors } from '../../api/client.js';
 import { useToast } from '../../context/ToastContext.jsx';
@@ -15,7 +16,7 @@ const empty = () => ({
   status: 'Pending',
 });
 
-export default function TaskFormModal({ open, onClose, task, courses = [], onSaved }) {
+export default function TaskFormModal({ open, onClose, task, courses = [], onSaved, onDelete, onSplit }) {
   const toast = useToast();
   const [form, setForm] = useState(empty());
   const [errors, setErrors] = useState({});
@@ -66,14 +67,28 @@ export default function TaskFormModal({ open, onClose, task, courses = [], onSav
       title={task ? 'Edit task' : 'New task'}
       size="lg"
       footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button onClick={submit} loading={busy}>
-            {task ? 'Save changes' : 'Add task'}
-          </Button>
-        </>
+        <div className="flex w-full flex-wrap items-center justify-between gap-2">
+          <div className="flex gap-1">
+            {task && onDelete && (
+              <Button variant="ghost" icon={Trash2} className="text-slate-500 hover:text-rose-600" onClick={() => onDelete(task)}>
+                Delete
+              </Button>
+            )}
+            {task && onSplit && (
+              <Button variant="ghost" icon={Split} onClick={() => onSplit(task)}>
+                Split into steps
+              </Button>
+            )}
+          </div>
+          <div className="ml-auto flex gap-2">
+            <Button variant="secondary" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button onClick={submit} loading={busy}>
+              {task ? 'Save' : 'Add task'}
+            </Button>
+          </div>
+        </div>
       }
     >
       <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2" noValidate>
