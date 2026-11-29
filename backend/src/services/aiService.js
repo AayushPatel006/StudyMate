@@ -59,7 +59,7 @@ Hard rules (a deterministic validator will DROP any session that breaks them):
 - Only schedule on the listed planningDays, between that day's "from" and "to" times.
 - A session for a task must END before that task's due date/time.
 - Sessions must not overlap. Leave at least breakMinutes between consecutive sessions.
-- Total minutes on any single day must not exceed maxDailyMinutes.
+- Total minutes on any single day must not exceed that day's maxMinutes.
 - Each session lasts between minSessionMinutes and maxSessionMinutes, in 15-minute steps. Times are 24h "HH:MM".
 - Total scheduled minutes for a task must not exceed its remainingMinutes.
 - Use the exact task ids provided (e.g. "T1").
@@ -87,12 +87,13 @@ export function buildPlannerPayload(ctx) {
       due: { date: t.dueLocal.date, time: fromMinutes(t.dueLocal.minutes), weekday: WEEKDAYS[new Date(`${t.dueLocal.date}T00:00:00Z`).getUTCDay()] },
       estimatedHours: t.estimatedHours,
       remainingMinutes: t.remainingMinutes,
+      alreadyStudiedMinutes: t.completedMinutes || undefined,
       notes: t.description ? t.description.slice(0, 200) : undefined,
     };
   });
   const payload = {
     now: { date: ctx.today, time: fromMinutes(ctx.nowMinutes), weekday: WEEKDAYS[new Date(`${ctx.today}T00:00:00Z`).getUTCDay()] },
-    planningDays: ctx.days.map((d) => ({ date: d.date, weekday: d.weekdayName, from: fromMinutes(d.startMin), to: fromMinutes(d.endMin) })),
+    planningDays: ctx.days.map((d) => ({ date: d.date, weekday: d.weekdayName, from: fromMinutes(d.startMin), to: fromMinutes(d.endMin), maxMinutes: d.capacityMin })),
     limits: {
       maxDailyMinutes: ctx.settings.maxDailyMinutes,
       maxSessionMinutes: ctx.settings.maxSessionMinutes,
@@ -179,14 +180,14 @@ export function buildAssistantContext(ctx, sessions = []) {
   else {
     lines.push('Active tasks:');
     for (const t of ctx.tasks) {
-      lines.push(`- ${t.title} [${t.course}, ${t.type}, ${t.priority} priority, ${t.status}] due ${prettyDate(t.dueLocal.date)} ${fromMinutes(t.dueLocal.minutes)}, estimated ${t.estimatedHours}h${t.description ? ` — ${t.description.slice(0, 160)}` : ''}`);
+      lines.push(`- ${t.title} [${t.course}, ${t.type}, ${t.priority} priority, ${t.status}] due ${prettyDate(t.dueLocal.date)} ${fromMinutes(t.dueLocal.minutes)}, estimated ${t.estimatedHours}h${t.completedMinutes ? `, ${Math.round((t.completedMinutes / 60) * 10) / 10}h already studied` : ''}${t.description ? ` — ${t.description.slice(0, 160)}` : ''}`);
     }
   }
   if (ctx.excluded.length) lines.push(`Overdue tasks: ${ctx.excluded.map((e) => e.task.title).join(', ')}`);
   const upcoming = sessions.filter((s) => s.date >= ctx.today).slice(0, 25);
   if (upcoming.length) {
     lines.push('Current study plan (upcoming sessions):');
-    for (const s of upcoming) lines.push(`- ${s.date} ${s.startTime}-${s.endTime}: ${s.taskTitle} (${s.course})${s.focus ? ` — ${s.focus}` : ''}`);
+    for (const s of upcoming) lines.push(`- ${s.date} ${s.startTime}-${s.endTime}: ${s.taskTitle} (${s.course})${s.focus ? ` — ${s.focus}` : ''}${s.status && s.status !== 'scheduled' ? ` [${s.status}]` : ''}`);
   } else lines.push('Current study plan: none generated yet.');
   return lines.join('\n');
 }

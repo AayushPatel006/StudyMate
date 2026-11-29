@@ -3,6 +3,18 @@ import { StudyPlan } from '../models/StudyPlan.js';
 import { StudySession } from '../models/StudySession.js';
 import { Availability, DEFAULT_AVAILABILITY } from '../models/Availability.js';
 
+/**
+ * Minutes already studied per task (sum of completed sessions across all plan versions).
+ * @returns {Promise<Object<string, number>>} taskId -> minutes
+ */
+export async function getProgress(userId) {
+  const rows = await StudySession.aggregate([
+    { $match: { userId: new mongoose.Types.ObjectId(String(userId)), status: 'completed' } },
+    { $group: { _id: '$taskId', minutes: { $sum: '$duration' } } },
+  ]);
+  return Object.fromEntries(rows.map((r) => [r._id.toString(), r.minutes]));
+}
+
 /** Mark the active plan as out of date after tasks/availability change. */
 export async function markPlanStale(userId) {
   await StudyPlan.updateOne({ userId, status: 'active' }, { stale: true });

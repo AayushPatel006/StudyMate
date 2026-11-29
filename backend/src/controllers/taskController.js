@@ -3,7 +3,7 @@ import { Task, TASK_STATUSES, PRIORITIES } from '../models/Task.js';
 import { StudySession } from '../models/StudySession.js';
 import { validateTaskInput } from '../validators/index.js';
 import { notFound } from '../utils/httpError.js';
-import { markPlanStale } from '../services/planStore.js';
+import { markPlanStale, getProgress } from '../services/planStore.js';
 
 function ownedId(id) {
   if (!mongoose.isValidObjectId(id)) throw notFound('Task not found');
@@ -19,6 +19,8 @@ export async function listTasks(req, res) {
   const tasks = await Task.find(filter).sort({ status: 1, dueDate: 1 }).lean();
   // Completed tasks sink to the bottom.
   tasks.sort((a, b) => (a.status === 'Completed') - (b.status === 'Completed') || a.dueDate - b.dueDate);
+  const progress = await getProgress(req.userId);
+  for (const t of tasks) t.completedMinutes = progress[t._id.toString()] || 0;
   const courses = await Task.distinct('course', { userId: req.userId });
   res.json({ tasks, courses: courses.sort((a, b) => a.localeCompare(b)) });
 }

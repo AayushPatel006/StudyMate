@@ -1,7 +1,7 @@
 import { Task } from '../models/Task.js';
 import { buildPlanningContext } from '../services/planningContext.js';
 import { getPlanningAgent, buildAssistantContext, getAiStatus } from '../services/aiService.js';
-import { getActivePlan, getAvailability } from '../services/planStore.js';
+import { getActivePlan, getAvailability, getProgress } from '../services/planStore.js';
 import { HttpError, badRequest } from '../utils/httpError.js';
 import { env } from '../config/env.js';
 
@@ -18,12 +18,13 @@ export async function chat(req, res) {
     throw new HttpError(503, 'The AI assistant needs a Gemini API key. Add GEMINI_API_KEY to backend/.env and restart the server. Everything else in StudyMate works without it.', { code: 'AI_NOT_CONFIGURED' });
   }
 
-  const [tasks, availability, { sessions }] = await Promise.all([
+  const [tasks, availability, { sessions }, progress] = await Promise.all([
     Task.find({ userId: req.userId }).lean(),
     getAvailability(req.userId),
     getActivePlan(req.userId),
+    getProgress(req.userId),
   ]);
-  const ctx = buildPlanningContext({ tasks, availability, now: new Date(), tzOffset: req.tzOffset });
+  const ctx = buildPlanningContext({ tasks, availability, progress, now: new Date(), tzOffset: req.tzOffset });
   try {
     const reply = await agent.chat({ message, history, contextText: buildAssistantContext(ctx, sessions) });
     res.json({ reply, model: agent.model });

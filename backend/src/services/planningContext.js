@@ -14,8 +14,10 @@ export const MAX_EDIT_SESSION_MINUTES = 240;
  * @param {object} p.availability  Availability settings
  * @param {Date}   p.now
  * @param {number} p.tzOffset      Browser timezone offset in minutes (UTC - local)
+ * @param {Object<string,number>} [p.progress]          taskId -> minutes already studied (completed sessions)
+ * @param {Object<string,number>} [p.usedMinutesByDate] date -> minutes already used that day (counts against the daily limit)
  */
-export function buildPlanningContext({ tasks, availability, now = new Date(), tzOffset = 0, horizonDays = PLANNING_HORIZON_DAYS }) {
+export function buildPlanningContext({ tasks, availability, now = new Date(), tzOffset = 0, horizonDays = PLANNING_HORIZON_DAYS, progress = {}, usedMinutesByDate = {} }) {
   const nowLocal = toLocal(now, tzOffset);
   const today = nowLocal.date;
   const windowEnd = addDays(today, horizonDays - 1);
@@ -38,7 +40,7 @@ export function buildPlanningContext({ tasks, availability, now = new Date(), tz
     let startMin = availStart;
     if (i === 0) startMin = Math.max(availStart, roundUpTo(nowLocal.minutes + 1, SLOT_STEP));
     if (availEnd - startMin < SLOT_STEP) continue; // nothing usable left today
-    days.push({ date, weekday, weekdayName: WEEKDAYS[weekday], startMin, endMin: availEnd, capacityMin: maxDailyMinutes });
+    days.push({ date, weekday, weekdayName: WEEKDAYS[weekday], startMin, endMin: availEnd, capacityMin: Math.max(0, maxDailyMinutes - (usedMinutesByDate[date] || 0)) });
   }
 
   const active = [];
@@ -46,6 +48,7 @@ export function buildPlanningContext({ tasks, availability, now = new Date(), tz
   for (const t of tasks) {
     if (t.status === 'Completed') continue;
     const due = new Date(t.dueDate);
+    const completedMinutes = progress[t._id.toString()] || 0;
     const entry = {
       id: t._id.toString(),
       title: t.title,
@@ -57,7 +60,9 @@ export function buildPlanningContext({ tasks, availability, now = new Date(), tz
       dueDate: due,
       dueLocal: toLocal(due, tzOffset),
       estimatedHours: t.estimatedHours,
-      remainingMinutes: roundUpTo(Math.round(t.estimatedHours * 60), SLOT_STEP),
+      completedMinutes,
+      // Work still needed = estimate minus time already studied (FR-8).
+      remainingMinutes: roundUpTo(Math.max(0, Math.round(t.estimatedHours * 60) - completedMinutes), SLOT_STEP),
     };
     if (due.getTime() <= now.getTime()) excluded.push({ task: entry, reason: 'OVERDUE' });
     else active.push(entry);

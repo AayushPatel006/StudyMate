@@ -45,7 +45,7 @@ function freeIntervals(start, end, busy, pad) {
  * @returns {{ sessions: object[], remaining: Map<string, number> }}
  */
 export function scheduleDeterministic(ctx, { fixed = [] } = {}) {
-  const { maxSessionMinutes, breakMinutes, maxDailyMinutes, minSessionMinutes } = ctx.settings;
+  const { maxSessionMinutes, breakMinutes, minSessionMinutes } = ctx.settings;
   const remaining = new Map(ctx.tasks.map((t) => [t.id, t.remainingMinutes]));
   for (const f of fixed) remaining.set(String(f.taskId), Math.max(0, (remaining.get(String(f.taskId)) || 0) - f.duration));
 
@@ -54,13 +54,14 @@ export function scheduleDeterministic(ctx, { fixed = [] } = {}) {
 
   for (const day of ctx.days) {
     const busy = fixed.filter((f) => f.date === day.date);
+    const cap = day.capacityMin;
     let used = busy.reduce((sum, b) => sum + b.duration, 0);
     const perTaskToday = new Map();
     for (const b of busy) perTaskToday.set(String(b.taskId), (perTaskToday.get(String(b.taskId)) || 0) + b.duration);
 
     for (const [fs, fe] of freeIntervals(day.startMin, day.endMin, busy, breakMinutes)) {
       let cursor = roundUpTo(fs, SLOT_STEP);
-      while (cursor < fe && used < maxDailyMinutes) {
+      while (cursor < fe && used < cap) {
         const candidates = ranked
           .filter((t) => (remaining.get(t.id) || 0) >= SLOT_STEP)
           // Stable re-order: tasks that already got a full session today go last.
@@ -72,7 +73,7 @@ export function scheduleDeterministic(ctx, { fixed = [] } = {}) {
         for (const t of candidates) {
           const left = remaining.get(t.id);
           const limitEnd = Math.min(fe, latestEndOn(t, day.date));
-          const chunk = roundDownTo(Math.min(maxSessionMinutes, left, maxDailyMinutes - used, limitEnd - cursor), SLOT_STEP);
+          const chunk = roundDownTo(Math.min(maxSessionMinutes, left, cap - used, limitEnd - cursor), SLOT_STEP);
           if (chunk >= SLOT_STEP && chunk >= Math.min(minSessionMinutes, left)) {
             placed = { t, chunk };
             break;
@@ -181,7 +182,7 @@ export function deterministicPriorities(ctx) {
       title: t.title,
       course: t.course,
       rank: i + 1,
-      reason: `${days === 0 ? 'Due today' : days === 1 ? 'Due tomorrow' : `Due in ${days} days`} · ${t.priority} priority · ${t.estimatedHours}h of work`,
+      reason: `${days === 0 ? 'Due today' : days === 1 ? 'Due tomorrow' : `Due in ${days} days`} · ${t.priority} priority · ${Math.round((t.remainingMinutes / 60) * 100) / 100}h left`,
     };
   });
 }
@@ -212,8 +213,8 @@ const NOT_CONFIGURED_REASON = 'No Gemini API key is configured, so StudyMate use
  * Compute a complete plan (pure; no database access).
  * @param {{ tasks, availability, now, tzOffset, agent }} input
  */
-export async function computePlan({ tasks, availability, now = new Date(), tzOffset = 0, agent = null }) {
-  const ctx = buildPlanningContext({ tasks, availability, now, tzOffset });
+export async function computePlan({ tasks, availability, now = new Date(), tzOffset = 0, agent = null, progress = {} }) {
+  const ctx = buildPlanningContext({ tasks, availability, now, tzOffset, progress });
 
   let generatedBy = 'fallback';
   let fallbackReason = null;
