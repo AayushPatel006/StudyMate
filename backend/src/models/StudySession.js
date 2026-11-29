@@ -22,6 +22,8 @@ const studySessionSchema = new mongoose.Schema(
     // Progress (FR-8): the student marks each session as done, missed or delayed.
     status: { type: String, enum: SESSION_STATUSES, default: 'scheduled' },
     statusUpdatedAt: { type: Date, default: null },
+    // A missed/delayed/unreported session whose work has already been rescheduled by a replan.
+    carriedOver: { type: Boolean, default: false },
     // Preserve hand edits during replans (FR-12).
     isManuallyEdited: { type: Boolean, default: false },
   },

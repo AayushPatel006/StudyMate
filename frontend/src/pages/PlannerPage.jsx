@@ -7,6 +7,7 @@ import SessionList from '../components/planner/SessionList.jsx';
 import SessionModal from '../components/planner/SessionModal.jsx';
 import GeneratingState from '../components/planner/GeneratingState.jsx';
 import PlanDetails from '../components/planner/PlanDetails.jsx';
+import ReviewPanel from '../components/planner/ReviewPanel.jsx';
 import { api, errorMessage, errorCode } from '../api/client.js';
 import { useToast } from '../context/ToastContext.jsx';
 import { formatDateLabel, formatDuration } from '../utils/format.js';
@@ -23,12 +24,22 @@ export default function PlannerPage() {
   const [view, setView] = useState(() => (typeof window !== 'undefined' && window.innerWidth < 768 ? 'list' : 'calendar'));
   const [selected, setSelected] = useState(null);
   const [showDetails, setShowDetails] = useState(false);
+  const [proposal, setProposal] = useState(null);
+  const [replanning, setReplanning] = useState(false);
+  const [accepting, setAccepting] = useState(false);
   const autoRan = useRef(false);
 
   const load = useCallback(async () => {
     try {
-      const [planRes, dashRes, availRes, aiRes] = await Promise.all([api.get('/plans/active'), api.get('/dashboard'), api.get('/availability'), api.get('/ai/status')]);
+      const [planRes, dashRes, availRes, aiRes, propRes] = await Promise.all([
+        api.get('/plans/active'),
+        api.get('/dashboard'),
+        api.get('/availability'),
+        api.get('/ai/status'),
+        api.get('/plans/proposal'),
+      ]);
       setState(planRes.data);
+      setProposal(propRes.data.proposal);
       setReadiness({ tasks: dashRes.data.stats.activeTasks, availability: dashRes.data.availabilityConfigured });
       setAvailability(availRes.data.availability);
       setAiStatus(aiRes.data);
@@ -59,6 +70,50 @@ export default function PlannerPage() {
     }
   }, [toast, load, navigate]);
 
+  // UC-6: ask for an updated plan; the student reviews the changes before anything is applied.
+  const replan = useCallback(
+    async (mode = 'update') => {
+      setReplanning(true);
+      try {
+        const res = await api.post('/plans/replan', { mode });
+        if (res.data.upToDate) {
+          setProposal(null);
+          toast.success('Your plan is up to date', 'Nothing needs to change.');
+          load();
+        } else {
+          setProposal(res.data.proposal);
+        }
+      } catch (err) {
+        toast.error('Could not update the plan', errorMessage(err));
+      } finally {
+        setReplanning(false);
+      }
+    },
+    [toast, load]
+  );
+
+  async function accept() {
+    setAccepting(true);
+    try {
+      const res = await api.post('/plans/proposal/accept');
+      setState(res.data);
+      setProposal(null);
+      toast.success('Plan updated', `Saved as version ${res.data.plan.version}.`);
+      load();
+    } catch (err) {
+      toast.error('Could not apply the changes', errorMessage(err));
+      setProposal(null);
+    } finally {
+      setAccepting(false);
+    }
+  }
+
+  async function reject() {
+    await api.post('/plans/proposal/reject').catch(() => {});
+    setProposal(null);
+    toast.info('Kept your current plan');
+  }
+
   // Dashboard quick action: /planner?generate=1
   useEffect(() => {
     if (params.get('generate') === '1' && readiness && !autoRan.current) {
@@ -72,7 +127,8 @@ export default function PlannerPage() {
 
   const { plan, sessions } = state;
   const ready = readiness.tasks > 0 && readiness.availability;
-  const totalMinutes = sessions.reduce((a, s) => a + s.duration, 0);
+  const planned = sessions.filter((s) => s.status !== 'missed' && s.status !== 'delayed');
+  const totalMinutes = planned.reduce((a, s) => a + s.duration, 0);
   const problems = plan?.warnings.filter((w) => w.severity !== 'info') || [];
 
   if (generating) {
@@ -133,8 +189,8 @@ export default function PlannerPage() {
                 { value: 'list', label: 'List', icon: List },
               ]}
             />
-            <Button variant="secondary" icon={RefreshCw} onClick={generate}>
-              Regenerate
+            <Button variant={plan.stale ? 'primary' : 'secondary'} icon={RefreshCw} onClick={() => replan('update')} loading={replanning} disabled={Boolean(proposal)}>
+              Update plan
             </Button>
           </>
         }
@@ -148,16 +204,16 @@ export default function PlannerPage() {
         </span>
         <span className="text-slate-300">·</span>
         <span className="text-slate-500">
-          {sessions.length} sessions · {formatDuration(totalMinutes)}
+          {planned.length} sessions · {formatDuration(totalMinutes)}
         </span>
         {problems.length > 0 && (
           <button onClick={() => setShowDetails(true)} className="inline-flex items-center gap-1 font-medium text-amber-700 hover:text-amber-800">
             <TriangleAlert className="size-4" /> {problems.length} {problems.length === 1 ? 'task doesn’t' : 'tasks don’t'} fit
           </button>
         )}
-        {plan.stale && (
-          <button onClick={generate} className="inline-flex items-center gap-1 font-medium text-sky-700 hover:text-sky-800">
-            <RefreshCw className="size-3.5" /> Tasks changed — update plan
+        {plan.stale && !proposal && (
+          <button onClick={() => replan('update')} className="inline-flex items-center gap-1 font-medium text-sky-700 hover:text-sky-800">
+            <RefreshCw className="size-3.5" /> Something changed — update plan
           </button>
         )}
         <button onClick={() => setShowDetails((v) => !v)} className="ml-auto text-slate-500 hover:text-slate-900" aria-expanded={showDetails}>
@@ -165,7 +221,9 @@ export default function PlannerPage() {
         </button>
       </div>
 
-      {showDetails && <PlanDetails plan={plan} sessions={sessions} />}
+      <ReviewPanel proposal={proposal} working={replanning} onAccept={accept} onReject={reject} accepting={accepting} />
+
+      {showDetails && <PlanDetails plan={plan} sessions={sessions} onRebuild={() => replan('rebuild')} />}
 
       <Card className="min-w-0 overflow-hidden">
         {sessions.length === 0 ? (
@@ -178,7 +236,13 @@ export default function PlannerPage() {
       </Card>
       <p className="mt-3 text-xs text-slate-400">Click a session to move, edit or delete it.</p>
 
-      <SessionModal session={selected} onClose={() => setSelected(null)} onChanged={load} />
+      <SessionModal
+        session={selected}
+        onClose={() => setSelected(null)}
+        onChanged={load}
+        // US-2: missing or delaying a session immediately suggests an updated plan.
+        onStatusChanged={(status) => (status === 'missed' || status === 'delayed') && replan('update')}
+      />
     </div>
   );
 }

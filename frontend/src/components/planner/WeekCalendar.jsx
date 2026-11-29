@@ -39,7 +39,7 @@ export default function WeekCalendar({ windowStart, sessions, availability, onSe
           <div />
           {days.map((d) => {
             const isToday = d === today;
-            const dayMinutes = sessions.filter((s) => s.date === d).reduce((a, s) => a + s.duration, 0);
+            const dayMinutes = sessions.filter((s) => s.date === d && s.status !== 'missed' && s.status !== 'delayed').reduce((a, s) => a + s.duration, 0);
             return (
               <div key={d} className="border-l border-slate-100 px-2 py-2.5 text-center">
                 <p className={cx('text-[11px] font-semibold tracking-wider uppercase', isToday ? 'text-brand-600' : 'text-slate-400')}>{formatDateLabel(d, { weekday: 'short' })}</p>
@@ -94,7 +94,8 @@ export default function WeekCalendar({ windowStart, sessions, availability, onSe
                       key={s._id}
                       onClick={() => onSelect(s)}
                       className={cx(
-                        'group absolute inset-x-1 z-10 flex overflow-hidden rounded-lg border text-left transition hover:z-30 hover:shadow-lift',
+                        'group absolute inset-x-1 flex overflow-hidden rounded-lg border text-left transition hover:z-30 hover:shadow-lift',
+                        off ? 'z-0' : 'z-10',
                         off ? 'border-dashed border-slate-300 bg-white/80' : done ? 'border-slate-200 bg-slate-50' : st.block
                       )}
                       style={{ top: top + 1, height: h }}
