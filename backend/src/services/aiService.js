@@ -240,7 +240,8 @@ export function createGeminiAgent({ apiKey = env.gemini.apiKey, model = env.gemi
   const getClient = () => {
     if (!ai) {
       // retryOptions.attempts=1: never sit in long SDK retry loops on 429s; we fall back instead.
-      ai = new GoogleGenAI({ apiKey, httpOptions: { timeout: timeoutMs, retryOptions: { attempts: 1 } } });
+      // apiVersion 'v1beta': SDK v3 defaults to 'v1', which rejects systemInstruction and responseJsonSchema.
+      ai = new GoogleGenAI({ apiKey, apiVersion: 'v1beta', httpOptions: { timeout: timeoutMs, retryOptions: { attempts: 1 } } });
     }
     return ai;
   };
