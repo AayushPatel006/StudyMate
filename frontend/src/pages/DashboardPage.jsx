@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { WandSparkles, ArrowRight, Plus, Coffee, Check, ListTodo } from 'lucide-react';
+import { WandSparkles, ArrowRight, Plus, Coffee, Check, ListTodo, TriangleAlert } from 'lucide-react';
 import { Button, Card, EmptyState, PageLoader, PriorityDot, cx } from '../components/ui/index.jsx';
 import TaskFormModal from '../components/tasks/TaskFormModal.jsx';
 import { api, errorMessage } from '../api/client.js';
@@ -106,6 +106,22 @@ export default function DashboardPage() {
           </div>
         ))}
       </Card>
+
+      {data.atRisk?.length > 0 && (
+        <Link to="/progress" className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 hover:bg-amber-100/60">
+          <TriangleAlert className="size-4 shrink-0 text-amber-500" />
+          <span className="flex-1">
+            {data.atRisk.length === 1 ? (
+              <>
+                <span className="font-medium">{data.atRisk[0].title}</span> may not fit before its deadline.
+              </>
+            ) : (
+              `${data.atRisk.length} tasks may not fit before their deadlines.`
+            )}
+          </span>
+          <span className="shrink-0 font-medium">See options →</span>
+        </Link>
+      )}
 
       {isNew && <Onboarding stats={stats} availabilityConfigured={data.availabilityConfigured} onAddTask={() => setAddOpen(true)} />}
 
