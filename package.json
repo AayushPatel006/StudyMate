@@ -1,8 +1,8 @@
 {
   "name": "studymate",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "StudyMate — An Agentic AI-Powered Study Planner and Task Management Assistant (Midterm MVP, Phase 1)",
+  "description": "StudyMate — An Agentic AI-Powered Study Planner and Task Management Assistant (Final release)",
   "engines": { "node": ">=20.0.0" },
   "scripts": {
     "setup": "node scripts/setup.mjs",

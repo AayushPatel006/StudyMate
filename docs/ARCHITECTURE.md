@@ -1,4 +1,4 @@
-# System Architecture — StudyMate (Phase 1)
+# System Architecture — StudyMate v2.0
 
 StudyMate follows the four-part architecture from the proposal (§1.4): React frontend, Node/Express backend, MongoDB, and a separate planning agent that calls an LLM.
 
@@ -34,6 +34,10 @@ StudyMate follows the four-part architecture from the proposal (§1.4): React fr
 | `services/plannerService.js` | `computePlan()` (pure, no DB): agent → validate → gap-fill → warnings → ranking. Also the fallback scheduler. |
 | `services/aiService.js` | Gemini client, prompts, JSON schema, response parsing, error classification, assistant chat. Exposes a provider-neutral agent. |
 | `services/planStore.js` | Persist a plan as a new version, archive the previous one, stale flag, active plan lookup. |
+| `services/replanService.js` | `computeReplan()` (pure): turns the current plan + changes into a list of explained changes (UC-6). |
+| `services/breakdownService.js` | Goals → steps: Gemini suggestion or type template; due dates spread up to the goal deadline (FR-3). |
+| `services/insightsService.js` | Weekly progress summary and at-risk tasks with suggestions (FR-14). |
+| `services/calendarService.js` | `.ics` export with optional alarms (FR-15). |
 | `models/` | Mongoose schemas. |
 
 ## Planning agent interface (NFR-6)
@@ -43,7 +47,8 @@ agent = {
   provider: 'gemini',
   model: 'gemini-2.5-flash',
   isConfigured(): boolean,
-  proposeSchedule(ctx): Promise<{ summary, prioritizedTasks[], sessions[] }>,
+  proposeSchedule(ctx): Promise<{ summary, prioritizedTasks[], sessions[] }>,   // ctx.busy = fixed blocks during re-plans
+  suggestSubtasks(goal): Promise<[{ title, estimatedHours }]>,
   chat({ message, history, contextText }): Promise<string>,
 }
 ```
@@ -105,3 +110,47 @@ Unplaced work becomes `INSUFFICIENT_TIME` (deadline inside the window) or `CARRY
 ## Timezones
 
 The browser sends `X-Timezone-Offset` (minutes, `Date#getTimezoneOffset`) on every request. Sessions are stored as local wall-clock strings; deadlines are UTC instants converted to local wall-clock for comparisons. Plans store the `tzOffset` they were generated with.
+
+
+---
+
+## Phase 2 additions (final release)
+
+### Progress (FR-8)
+`PATCH /sessions/:id/status` marks a session `completed`, `missed`, `delayed` or back to `scheduled`. Completed time counts toward the task: the planning context subtracts it (`remainingMinutes = estimate − studied`) and lowers today's capacity by time already studied today. Missed and delayed sessions free their slot and mark the plan stale.
+
+### Replanning with review (FR-9, FR-10, FR-12, UC-5, UC-6)
+
+```
+Student marks a session missed/delayed, or clicks "Update plan"
+  └─▶ POST /plans/replan
+        computeReplan(sessions, tasks, availability, progress, now)
+          1. classify sessions
+               history (done / missed / delayed / past)      → never changed
+               locked  (hand-edited, in progress)            → never moved (NFR-8)
+               gone    (task finished / deleted / overdue)   → removed, time freed
+               others  → re-validated; invalid ones need a new slot
+          2. sources = missed + delayed + never-marked + invalid sessions
+             (delayed work may only go after its original slot)
+          3. agent.proposeSchedule({ tasks needing time, busy: fixed blocks })
+             → validateSessions → deterministic gap-fill
+          4. explain: pair each new session with the session it replaces
+             → moved / added / removed / changed + reason
+        saved as StudyPlan{ status: 'proposed', baseRevision }
+  └─▶ ReviewPanel: Accept → POST /plans/proposal/accept  (new version; sessions re-pointed)
+                   Keep current plan → POST /plans/proposal/reject
+```
+
+Any edit to the active plan increments `revision`, so an old proposal can't overwrite newer changes (`409 PROPOSAL_EXPIRED`).
+
+### Goals and steps (FR-3)
+`POST /tasks/:id/breakdown` returns suggested steps (Gemini, or a template for the task type); nothing is saved until `POST /tasks/:id/subtasks`. The AI only proposes step titles and relative effort; hours are scaled to the goal's estimate and due dates are computed by the backend, so the AI never sets a deadline. `buildPlanningContext` skips goals and schedules their steps.
+
+### Early warnings (FR-14)
+`findAtRisk` compares each task's remaining work with (a) all free study time before its deadline (`error`: can't fit at all) and (b) the time already planned for it (`warning`: plan doesn't cover it). Suggestions: lower the estimate, add a study day or hours, update the plan when free time exists, or push back an equal- or lower-priority task that has time planned before this deadline.
+
+### Calendar and reminders (FR-15)
+`GET /plans/active/calendar.ics` exports planned sessions as UTC events, with `VALARM`s when reminders are on. `useReminders` (frontend) checks today's sessions every 30 s and shows a browser notification, or an in-app toast, before each one.
+
+### CI (NFR-7)
+`.github/workflows/ci.yml` runs unit, integration (against a MongoDB service container) and Cucumber suites, and builds the frontend, on every push and pull request.

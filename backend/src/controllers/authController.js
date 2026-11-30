@@ -30,9 +30,26 @@ export async function me(req, res) {
 }
 
 export async function updateMe(req, res) {
-  const name = typeof req.body.name === 'string' ? req.body.name.trim() : '';
-  if (!name || name.length > 80) throw badRequest('Please enter a name (max 80 characters)', { name: 'Name is required' });
-  const user = await User.findByIdAndUpdate(req.userId, { name }, { returnDocument: 'after', runValidators: true });
+  const update = {};
+  if (req.body.name !== undefined) {
+    const name = typeof req.body.name === 'string' ? req.body.name.trim() : '';
+    if (!name || name.length > 80) throw badRequest('Please enter a name (max 80 characters)', { name: 'Name is required' });
+    update.name = name;
+  }
+  const prefs = req.body.preferences;
+  if (prefs !== undefined) {
+    if (!prefs || typeof prefs !== 'object') throw badRequest('Invalid preferences');
+    if (prefs.remindersEnabled !== undefined) {
+      if (typeof prefs.remindersEnabled !== 'boolean') throw badRequest('remindersEnabled must be true or false');
+      update['preferences.remindersEnabled'] = prefs.remindersEnabled;
+    }
+    if (prefs.reminderMinutes !== undefined) {
+      if (![5, 10, 15, 30, 60].includes(prefs.reminderMinutes)) throw badRequest('Reminder time must be 5, 10, 15, 30 or 60 minutes');
+      update['preferences.reminderMinutes'] = prefs.reminderMinutes;
+    }
+  }
+  if (!Object.keys(update).length) throw badRequest('Nothing to update');
+  const user = await User.findByIdAndUpdate(req.userId, { $set: update }, { returnDocument: 'after', runValidators: true });
   if (!user) throw notFound('Account not found');
   res.json({ user: user.toPublic() });
 }

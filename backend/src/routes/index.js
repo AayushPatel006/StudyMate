@@ -50,6 +50,7 @@ router.put('/availability', availability.saveMyAvailability);
 
 router.get('/plans', plans.listPlans);
 router.get('/plans/active', plans.getActive);
+router.get('/plans/active/calendar.ics', plans.exportCalendar);
 router.post('/plans/generate', aiLimiter, plans.generate);
 router.post('/plans/replan', aiLimiter, plans.replan);
 router.get('/plans/proposal', plans.getProposal);
