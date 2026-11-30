@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { LayoutDashboard, ListChecks, CalendarDays, Clock, Settings, Sparkles, Menu, X, LogOut } from 'lucide-react';
+import { LayoutDashboard, ListChecks, CalendarDays, Clock, Settings, Sparkles, Menu, X, LogOut, TrendingUp } from 'lucide-react';
 import { Logo, cx } from '../ui/index.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 
@@ -9,6 +9,7 @@ export const NAV = [
   { to: '/tasks', label: 'My Tasks', icon: ListChecks },
   { to: '/planner', label: 'Study Planner', icon: CalendarDays },
   { to: '/availability', label: 'Availability', icon: Clock },
+  { to: '/progress', label: 'Progress', icon: TrendingUp },
   { to: '/assistant', label: 'AI Assistant', icon: Sparkles },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];

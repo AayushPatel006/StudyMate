@@ -9,6 +9,7 @@ import PlannerPage from './pages/PlannerPage.jsx';
 import AvailabilityPage from './pages/AvailabilityPage.jsx';
 import AssistantPage from './pages/AssistantPage.jsx';
 import SettingsPage from './pages/SettingsPage.jsx';
+import ProgressPage from './pages/ProgressPage.jsx';
 
 function Protected({ children }) {
   const { user, loading } = useAuth();
@@ -35,6 +36,7 @@ export default function App() {
         <Route path="planner" element={<PlannerPage />} />
         <Route path="availability" element={<AvailabilityPage />} />
         <Route path="assistant" element={<AssistantPage />} />
+        <Route path="progress" element={<ProgressPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

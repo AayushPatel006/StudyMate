@@ -8,6 +8,7 @@ import * as availability from '../controllers/availabilityController.js';
 import * as plans from '../controllers/planController.js';
 import * as dashboard from '../controllers/dashboardController.js';
 import * as assistant from '../controllers/assistantController.js';
+import * as insights from '../controllers/insightsController.js';
 
 const router = Router();
 
@@ -34,6 +35,7 @@ router.get('/auth/me', auth.me);
 router.patch('/auth/me', auth.updateMe);
 
 router.get('/dashboard', dashboard.getDashboard);
+router.get('/insights', insights.getInsights);
 
 router.get('/tasks', tasks.listTasks);
 router.post('/tasks', tasks.createTask);
