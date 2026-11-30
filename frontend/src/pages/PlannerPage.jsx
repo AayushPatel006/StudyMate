@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { WandSparkles, CalendarDays, List, Sparkles, Cpu, TriangleAlert, RefreshCw, CircleCheck, Circle } from 'lucide-react';
+import { WandSparkles, CalendarDays, List, Sparkles, Cpu, TriangleAlert, RefreshCw, CircleCheck, Circle, Download } from 'lucide-react';
 import { Button, Card, EmptyState, PageHeader, PageLoader, Segmented, cx } from '../components/ui/index.jsx';
 import WeekCalendar from '../components/planner/WeekCalendar.jsx';
 import SessionList from '../components/planner/SessionList.jsx';
@@ -108,6 +108,22 @@ export default function PlannerPage() {
     }
   }
 
+  // FR-15: download the plan as an .ics file for Google/Apple/Outlook calendar.
+  async function exportCalendar() {
+    try {
+      const res = await api.get('/plans/active/calendar.ics', { responseType: 'blob' });
+      const url = URL.createObjectURL(res.data);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `studymate-plan-${state.plan.windowStart}.ics`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success('Calendar file downloaded', 'Import it into Google Calendar, Apple Calendar or Outlook.');
+    } catch (err) {
+      toast.error('Could not export the plan', errorMessage(err));
+    }
+  }
+
   async function reject() {
     await api.post('/plans/proposal/reject').catch(() => {});
     setProposal(null);
@@ -189,6 +205,7 @@ export default function PlannerPage() {
                 { value: 'list', label: 'List', icon: List },
               ]}
             />
+            <Button variant="secondary" icon={Download} onClick={exportCalendar} aria-label="Export to calendar" title="Export to calendar (.ics)" className="w-9 px-0" />
             <Button variant={plan.stale ? 'primary' : 'secondary'} icon={RefreshCw} onClick={() => replan('update')} loading={replanning} disabled={Boolean(proposal)}>
               Update plan
             </Button>

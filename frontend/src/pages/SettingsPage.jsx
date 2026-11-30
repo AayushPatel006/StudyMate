@@ -16,6 +16,61 @@ const ERROR_LABELS = {
   BLOCKED: 'response blocked',
 };
 
+function Reminders() {
+  const { user, setUser } = useAuth();
+  const toast = useToast();
+  const prefs = user?.preferences || { remindersEnabled: false, reminderMinutes: 10 };
+  const supported = typeof Notification !== 'undefined';
+  const [permission, setPermission] = useState(supported ? Notification.permission : 'unsupported');
+
+  async function save(patch) {
+    try {
+      const res = await api.patch('/auth/me', { preferences: { ...prefs, ...patch } });
+      setUser(res.data.user);
+      if (patch.remindersEnabled && supported && Notification.permission === 'default') {
+        setPermission(await Notification.requestPermission());
+      }
+    } catch (err) {
+      toast.error('Could not save reminders', errorMessage(err));
+    }
+  }
+
+  return (
+    <div className="space-y-3">
+      <label className="flex items-center justify-between gap-4">
+        <span className="text-sm text-slate-700">Remind me before each study session</span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={prefs.remindersEnabled}
+          onClick={() => save({ remindersEnabled: !prefs.remindersEnabled })}
+          className={cx('relative h-6 w-11 shrink-0 rounded-full transition', prefs.remindersEnabled ? 'bg-brand-600' : 'bg-slate-200')}
+        >
+          <span className={cx('absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition', prefs.remindersEnabled && 'translate-x-5')} />
+        </button>
+      </label>
+      {prefs.remindersEnabled && (
+        <div className="flex flex-wrap items-center gap-3 text-sm text-slate-600">
+          <select className="input w-auto" value={prefs.reminderMinutes} onChange={(e) => save({ reminderMinutes: Number(e.target.value) })} aria-label="Minutes before">
+            {[5, 10, 15, 30, 60].map((m) => (
+              <option key={m} value={m}>
+                {m} minutes before
+              </option>
+            ))}
+          </select>
+          {permission === 'denied' && <span className="text-amber-700">Browser notifications are blocked — you'll see reminders inside StudyMate instead.</span>}
+          {permission === 'default' && (
+            <button className="text-brand-600 hover:underline" onClick={async () => setPermission(await Notification.requestPermission())}>
+              Allow browser notifications
+            </button>
+          )}
+        </div>
+      )}
+      <p className="text-xs text-slate-500">Reminders appear while StudyMate is open. Exported calendar files include them too, so your phone's calendar can remind you.</p>
+    </div>
+  );
+}
+
 function Section({ title, children, className }) {
   return (
     <section className={cx('p-5 sm:p-6', className)}>
@@ -68,6 +123,10 @@ export default function SettingsPage() {
               </Button>
             </div>
           </form>
+        </Section>
+
+        <Section title="Reminders">
+          <Reminders />
         </Section>
 
         <Section title="AI planning">

@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { LayoutDashboard, ListChecks, CalendarDays, Clock, Settings, Sparkles, Menu, X, LogOut, TrendingUp } from 'lucide-react';
 import { Logo, cx } from '../ui/index.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { useReminders } from '../../hooks/useReminders.js';
 
 export const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -59,6 +60,8 @@ function SidebarContent({ onNavigate }) {
 
 export default function AppLayout() {
   const [open, setOpen] = useState(false);
+  const { user } = useAuth();
+  useReminders(user);
   const location = useLocation();
   useEffect(() => setOpen(false), [location.pathname]);
 

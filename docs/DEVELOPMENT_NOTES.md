@@ -1,6 +1,6 @@
-# Development Notes — StudyMate Midterm (Phase 1)
+# Development Notes — StudyMate
 
-## Scope split (from the proposal)
+## Phase 1 (midterm) scope split (from the proposal)
 
 The proposal's milestones were M1 Foundation → M2 Core planner (non-AI) → M3 AI planning + replanning → M4 testing. The midterm MVP covers M1, M2 and the **generation** half of M3 (AI planning, prioritisation, session breakdown, validation, fallback). The **replanning** half of M3 (US-2, UC-6, FR-8/9/12) is deliberately left for the final presentation and documented in `FUTURE_DEVELOPMENT.md`.
 
@@ -60,3 +60,25 @@ Run in a Linux environment with Node 22 and MongoDB 8 (local):
 - Drag-and-drop session moves on the calendar (edit modal is used now).
 - Dark mode.
 - Export plan to `.ics` as a lightweight step toward calendar integration.
+
+
+---
+
+## Phase 2 (final release) notes
+
+**Midterm feedback: "make the UI less cluttered and simple".** Changes: a white, minimal sidebar without status cards; a dashboard reduced to a greeting, one stats strip, "Today" and "Coming up"; one quiet status line in the planner instead of several banners (summary, priority order and notes moved behind **Details**); calendar blocks showing only title and time; tasks as a single list with Active / Completed / All tabs and filters behind a button; availability on one card with session settings under a toggle; badges replaced by small priority dots.
+
+**Design decisions**
+- Plan updates are *proposals*, never silent changes (UC-6 step 6, NFR-8).
+- Missed and delayed sessions stay in the plan as history; `carriedOver` stops them from being rescheduled twice.
+- Past sessions that were never marked are treated as not done and rescheduled with the reason "Not marked done". This keeps the plan honest but means students should mark sessions done.
+- Delayed work is only placed after its original slot ("delay" means later).
+- Re-generating an existing plan is a full re-plan that is applied immediately, but it still keeps hand-edited sessions and history (FR-12).
+- Steps (subtasks) inherit course, type and priority from their goal. Only one level of nesting.
+- At-risk suggestions never recommend pushing back higher-priority work.
+
+**Verification for v2.0** (Linux, Node 22, MongoDB 8)
+- 74 unit specs, 57 integration specs, 8 Cucumber scenarios (56 steps): all passing.
+- Production frontend build succeeds.
+- Headless Chrome walkthrough: login, simplified dashboard / tasks / availability, plan generation, mark done / delay, review panel → accept, split a task into steps, progress page, `.ics` download, reminder settings.
+- The live Gemini path was not exercised in the build environment (no key was available). It is covered with mocked clients; check it once with a real key (Settings → AI planning should say *Gemini connected*, and the planner *Planned by Gemini*).

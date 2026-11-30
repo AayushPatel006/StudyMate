@@ -8,6 +8,8 @@ import { validateSessionEdit } from '../services/validationService.js';
 import { getPlanningAgent } from '../services/aiService.js';
 import { getActivePlan, getAvailability, getProgress, savePlan, markPlanStale, bumpRevision, createProposal, getValidProposal, applyProposal } from '../services/planStore.js';
 import { computeReplan } from '../services/replanService.js';
+import { buildIcs } from '../services/calendarService.js';
+import { User } from '../models/User.js';
 import { SESSION_STATUSES } from '../models/StudySession.js';
 import { validateSessionEditInput } from '../validators/index.js';
 import { HttpError, notFound } from '../utils/httpError.js';
@@ -186,4 +188,15 @@ export async function deleteSession(req, res) {
   await session.deleteOne();
   await bumpRevision(req.userId);
   res.json({ ok: true });
+}
+
+/** FR-15: download the active plan as an .ics file (import into Google/Apple/Outlook calendar). */
+export async function exportCalendar(req, res) {
+  const { plan, sessions } = await getActivePlan(req.userId);
+  if (!plan) throw new HttpError(404, 'Generate a study plan first.', { code: 'NO_PLAN' });
+  const user = await User.findById(req.userId).lean();
+  const reminderMinutes = user?.preferences?.remindersEnabled ? user.preferences.reminderMinutes : null;
+  res.set('Content-Type', 'text/calendar; charset=utf-8');
+  res.set('Content-Disposition', `attachment; filename="studymate-plan-${plan.windowStart}.ics"`);
+  res.send(buildIcs(plan, sessions, { reminderMinutes }));
 }

@@ -49,6 +49,14 @@ async function main() {
     { userId: uid, title: 'Problem Set 2', course: 'MATH 250 Linear Algebra', type: 'Assignment', dueDate: inDays(-3, 23, 59), estimatedHours: 2, priority: 'Medium', status: 'Completed', completedAt: inDays(-4) },
   ]);
 
+  // A goal split into steps (FR-3).
+  const capstone = await Task.create({ userId: uid, title: 'Capstone report', course: 'CS 499 Capstone', type: 'Project', dueDate: inDays(11, 17, 0), estimatedHours: 6, priority: 'Medium', status: 'In Progress', description: 'Final written report for the capstone project.' });
+  await Task.insertMany([
+    { userId: uid, parentTaskId: capstone._id, title: 'Outline and gather results', course: capstone.course, type: 'Project', dueDate: inDays(5, 20, 0), estimatedHours: 1.5, priority: 'Medium' },
+    { userId: uid, parentTaskId: capstone._id, title: 'Write the draft', course: capstone.course, type: 'Project', dueDate: inDays(9, 20, 0), estimatedHours: 3, priority: 'Medium' },
+    { userId: uid, parentTaskId: capstone._id, title: 'Edit and submit', course: capstone.course, type: 'Project', dueDate: inDays(11, 17, 0), estimatedHours: 1.5, priority: 'Medium' },
+  ]);
+
   await Availability.create({
     userId: uid,
     availableDays: [0, 1, 2, 3, 4, 5, 6],

@@ -26,7 +26,7 @@ export function Button({ variant = 'primary', size = 'md', loading = false, icon
       disabled={disabled || loading}
       {...props}
     >
-      {loading ? <LoaderCircle className="size-4 animate-spin" /> : Icon ? <Icon className="size-4" /> : null}
+      {loading ? <LoaderCircle className="size-4 shrink-0 animate-spin" /> : Icon ? <Icon className="size-4 shrink-0" /> : null}
       {children}
     </button>
   );
